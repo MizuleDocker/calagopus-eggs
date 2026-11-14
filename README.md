@@ -1,54 +1,47 @@
 # calagopus-eggs
 
-Calagopus eggs (native YAML format) for Minecraft and Java servers, running on Skullians'
-[native-leak-profiling](https://github.com/Skullians/native-leak-profiling) images: Java with the Jemalloc
-allocator, plus optional Jemalloc/Jeprof heap dumps and thread-dump analysis for tracking down native
-(off-heap) memory leaks.
+Calagopus eggs (native YAML format) for Minecraft and Java servers, running on the **performance images** from
+Skullians' [native-leak-profiling](https://github.com/Skullians/native-leak-profiling): Java with Microsoft's
+[mimalloc](https://github.com/microsoft/mimalloc) allocator instead of glibc malloc.
 
 | Egg | File | Based on |
 |---|---|---|
-| Paper | `minecraft/paper/egg-paper-native-leak-profiling.yml` | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs) `minecraft/java/paper` |
-| Velocity | `minecraft/velocity/egg-velocity-native-leak-profiling.yml` | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs) `minecraft/proxy/java/velocity` |
-| Generic Java | `java/egg-java-native-leak-profiling.yml` | [pterodactyl/generic-eggs](https://github.com/pterodactyl/generic-eggs) `java` |
+| Paper | `minecraft/paper/egg-paper-mimalloc.yml` | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs) `minecraft/java/paper` |
+| Velocity | `minecraft/velocity/egg-velocity-mimalloc.yml` | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs) `minecraft/proxy/java/velocity` |
+| Generic Java | `java/egg-java-mimalloc.yml` | [pterodactyl/generic-eggs](https://github.com/pterodactyl/generic-eggs) `java` |
 
 The install scripts, config file edits and variables are the upstream eggs', converted to Calagopus' own egg
 format. The changes:
 
-- **Images:** `ghcr.io/skullians/native-leak-profiling:java_<version>` (Eclipse Adoptium + Jemalloc) instead of
-  the Pterodactyl yolks. The first image in each egg is its default.
-- **Profiling flags:** a `PROFILING_FLAGS` variable, placed right after `java` in the startup command. Empty by
-  default, which means Jemalloc is on and all profiling is off.
+- **Images:** `ghcr.io/skullians/native-leak-profiling:java_perf_<version>` (Eclipse Adoptium + mimalloc)
+  instead of the Pterodactyl yolks. The first image in each egg is its default.
+- **Allocator flags:** an `ALLOCATOR_FLAGS` variable, placed right after `java` in the startup command. Empty
+  by default (mimalloc on); `-Dmimalloc=false` falls back to glibc malloc without changing the image.
 
-## Profiling
+The image repository marks the mimalloc images as **experimental**: mimalloc is faster than Jemalloc, but has
+none of its profiling. Watch memory use after switching a server to them.
 
-Set **Native leak profiling flags** on a server (Startup tab), then restart it:
+## Tracking down a native memory leak
 
-| Flags | Effect |
-|---|---|
-| *(empty)* | Jemalloc as the allocator, no profiling |
-| `-Ddump=true` | Jemalloc heap profiles every 2 GiB allocated, converted to Jeprof GIFs in `dumps/output` (each ~200-300 KiB; they pile up on long runs) |
-| `-Danalyse=true -Dinterval=60 -Dkeyword=<word>` | a thread dump every `interval` seconds; dumps containing `<word>` are kept in `dumps/traces` |
-| `-Djemalloc=false` | back to glibc malloc |
+The performance images can't profile. When a server's off-heap memory keeps growing, move that one server to
+the Jemalloc image for the same Java version, which has the profiling tools:
+
+1. Server → **Startup** → Docker image: `ghcr.io/skullians/native-leak-profiling:java_<version>` (custom image,
+   admins only), e.g. `java_21` instead of `java_perf_21`.
+2. **Allocator flags:** `-Ddump=true` for Jemalloc/Jeprof heap profiles (GIFs in `dumps/output`, ~200-300 KiB
+   each, every 2 GiB allocated), and/or `-Danalyse=true -Dinterval=60 -Dkeyword=<word>` for thread dumps
+   containing `<word>` in `dumps/traces`.
+3. Restart. Switch back to the `java_perf_` image and clear the flags when done.
 
 How to read the GIFs: [jeffgriffith/native-jvm-leaks](https://github.com/jeffgriffith/native-jvm-leaks/blob/master/README.md).
 In short, allocations reaching `je_malloc_default` without passing through `os::malloc` are the likely leak.
 
 ## Other image variants
 
-Each egg lists the default Jemalloc (Adoptium) image per Java version. The image repository also publishes, per
-Java version (see its README for which versions exist):
-
-| Variant | Tag | Notes |
-|---|---|---|
-| Adoptium on Ubuntu Noble | `java_<v>_noble` | |
-| GraalVM | `java_<v>_graalvm` | |
-| Azul Zulu | `java_<v>_zulu` | |
-| Amazon Corretto | `java_<v>_corretto` | |
-| Mimalloc (performance, no profiling) | `java_perf_<v>[_variant]` | experimental; disable with `-Dmimalloc=false` |
-| TCMalloc | `java_tcmalloc_<v>[_zulu]` | experimental; disable with `-Dtcmalloc=false` |
-
-To offer one, add it to the egg's **Docker Images** in the panel (or to `docker_images` in the YAML), or set it
-per server.
+Each egg lists the Adoptium mimalloc image per Java version. The image repository also publishes `java_perf_<v>`
+with `_noble`, `_graalvm`, `_zulu` and `_corretto` suffixes, Jemalloc images (`java_<v>[_variant]`) and TCMalloc
+images (`java_tcmalloc_<v>[_zulu]`); see its README for which versions exist. Add one to the egg's **Docker
+Images** in the panel (or to `docker_images` in the YAML), or set it per server.
 
 ## Adding this repository to Calagopus
 
