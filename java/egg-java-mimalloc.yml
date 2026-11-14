@@ -40,14 +40,13 @@ force_outgoing_ip: false
 separate_port: false
 features: []
 docker_images:
-  Java 26 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_26_zulu
-  Java 27 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_27_zulu
-  Java 25 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_25_zulu
-  Java 24 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_24_zulu
-  Java 21 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_21_zulu
-  Java 17 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_17_zulu
-  Java 11 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_11_zulu
-  Java 8 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_8_zulu
+  Java 26: ghcr.io/skullians/native-leak-profiling:java_perf_26_zulu
+  Java 25: ghcr.io/skullians/native-leak-profiling:java_perf_25_zulu
+  Java 24: ghcr.io/skullians/native-leak-profiling:java_perf_24_zulu
+  Java 21: ghcr.io/skullians/native-leak-profiling:java_perf_21_zulu
+  Java 17: ghcr.io/skullians/native-leak-profiling:java_perf_17_zulu
+  Java 11: ghcr.io/skullians/native-leak-profiling:java_perf_11_zulu
+  Java 8: ghcr.io/skullians/native-leak-profiling:java_perf_8_zulu
 file_denylist: []
 variables:
 - name: JAR FILE

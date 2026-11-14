@@ -40,7 +40,7 @@ What all of them share:
   upstream eggs gave the heap 95-100% of the limit, which gets a JVM with real off-heap use killed by the
   container's out-of-memory killer; a proxy, with Netty's direct buffers, more than most. Admins can change the
   percentage per server; raise it only for a server that never gets near its limit.
-- **`-XX:+IgnoreUnrecognizedVMOptions`**, because one command runs on every Java version from 8 to 27: a flag one
+- **`-XX:+IgnoreUnrecognizedVMOptions`**, because one command runs on every Java version from 8 to 26: a flag one
   JVM doesn't know is skipped instead of stopping the server. The flip side: a mistyped flag is skipped silently
   too, so check `ps`/the console line after changing a command.
 - **`-XX:+ExitOnOutOfMemoryError`**: a JVM out of heap exits (and the panel restarts it) instead of limping on
