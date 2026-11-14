@@ -1,9 +1,9 @@
-# Calagopus egg (native format). Uses the ghcr.io/skullians/native-leak-profiling performance (mimalloc) images.
+# Calagopus egg (native format). Uses the ghcr.io/skullians/native-leak-profiling performance (mimalloc, Azul Zulu) images.
 # Converted from the upstream Pterodactyl egg (java), MIT licensed; see LICENSE.
 uuid: 6f3c1b5e-8a2d-4f7b-9c1e-2d4a5b6c7d03
 name: Generic Java (mimalloc)
-description: 'Runs any Java jar on the native-leak-profiling performance images: Java with Microsoft''s mimalloc allocator.
-  Based on the Pterodactyl generic Java egg.'
+description: 'Runs any Java jar on the native-leak-profiling performance images: Azul Zulu Java with Microsoft''s mimalloc
+  allocator. Based on the Pterodactyl generic Java egg.'
 author: powercasgamer
 config:
   files: {}
@@ -35,14 +35,14 @@ force_outgoing_ip: false
 separate_port: false
 features: []
 docker_images:
-  Java 25 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_25
-  Java 27 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_27
-  Java 26 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_26
-  Java 24 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_24
-  Java 21 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_21
-  Java 17 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_17
-  Java 11 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_11
-  Java 8 (mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_8
+  Java 26 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_26_zulu
+  Java 27 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_27_zulu
+  Java 25 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_25_zulu
+  Java 24 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_24_zulu
+  Java 21 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_21_zulu
+  Java 17 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_17_zulu
+  Java 11 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_11_zulu
+  Java 8 (Zulu, mimalloc): ghcr.io/skullians/native-leak-profiling:java_perf_8_zulu
 file_denylist: []
 variables:
 - name: JAR FILE
