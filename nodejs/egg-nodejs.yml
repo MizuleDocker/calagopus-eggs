@@ -1,0 +1,221 @@
+# Calagopus egg (native format). Uses Calagopus' own Node.js images (ghcr.io/calagopus/oci-images).
+# Converted from the upstream Pterodactyl generic Node.js egg, MIT licensed; see LICENSE.
+uuid: 6f3c1b5e-8a2d-4f7b-9c1e-2d4a5b6c7d04
+name: Node.js
+description: Runs a Node.js app (JavaScript, or TypeScript through Node's type stripping) on Calagopus' Node.js images, LTS
+  releases only. Optionally clones it from git and installs npm packages. Based on the Pterodactyl generic Node.js egg.
+author: powercasgamer
+config:
+  files: {}
+  startup:
+    done:
+    - change this text 1
+    - change this text 2
+    strip_ansi: false
+  stop:
+    type: signal
+    value: SIGINT
+scripts:
+  installation:
+    container: node:26-trixie-slim
+    entrypoint: bash
+    content: |
+      #!/bin/bash
+      # NodeJS App Installation Script
+      #
+      # Server Files: /mnt/server
+      apt update
+      apt install -y git curl jq file unzip make gcc g++ python3 python3-dev python3-pip libtool
+
+      echo -e "updating npm. please wait..."
+      npm install npm@latest --location=global
+
+      mkdir -p /mnt/server
+      cd /mnt/server
+
+      if [ "${USER_UPLOAD}" == "true" ] || [ "${USER_UPLOAD}" == "1" ]; then
+          echo -e "assuming user knows what they are doing have a good day."
+          exit 0
+      fi
+
+      ## add git ending if it's not on the address
+      if [[ ${GIT_ADDRESS} != *.git ]]; then
+          GIT_ADDRESS=${GIT_ADDRESS}.git
+      fi
+
+      if [ -z "${USERNAME}" ] && [ -z "${ACCESS_TOKEN}" ]; then
+          echo -e "using anon api call"
+      else
+          GIT_ADDRESS="https://${USERNAME}:${ACCESS_TOKEN}@$(echo -e ${GIT_ADDRESS} | cut -d/ -f3-)"
+      fi
+
+      ## pull git js repo
+      if [ "$(ls -A /mnt/server)" ]; then
+          echo -e "/mnt/server directory is not empty."
+          if [ -d .git ]; then
+              echo -e ".git directory exists"
+              if [ -f .git/config ]; then
+                  echo -e "loading info from git config"
+                  ORIGIN=$(git config --get remote.origin.url)
+              else
+                  echo -e "files found with no git config"
+                  echo -e "closing out without touching things to not break anything"
+                  exit 10
+              fi
+          fi
+
+          if [ "${ORIGIN}" == "${GIT_ADDRESS}" ]; then
+              echo "pulling latest from github"
+              git pull
+          fi
+      else
+          echo -e "/mnt/server is empty.\ncloning files into repo"
+          if [ -z ${BRANCH} ]; then
+              echo -e "cloning default branch"
+              git clone ${GIT_ADDRESS} .
+          else
+              echo -e "cloning ${BRANCH}'"
+              git clone --single-branch --branch ${BRANCH} ${GIT_ADDRESS} .
+          fi
+
+      fi
+
+      echo "Installing nodejs packages"
+      if [[ ! -z ${NODE_PACKAGES} ]]; then
+          /usr/local/bin/npm install ${NODE_PACKAGES}
+      fi
+
+      if [ -f /mnt/server/package.json ]; then
+          /usr/local/bin/npm install --production
+      fi
+
+      echo -e "install complete"
+      exit 0
+startup_commands:
+  Default: if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == "1" ]]; then git pull; fi; if [[ -n ${NODE_PACKAGES} ]]; then /usr/local/bin/npm
+    install ${NODE_PACKAGES}; fi; if [[ -n ${UNNODE_PACKAGES} ]]; then /usr/local/bin/npm uninstall ${UNNODE_PACKAGES}; fi;
+    if [ -f /home/container/package.json ]; then /usr/local/bin/npm install; fi; /usr/local/bin/node "/home/container/${MAIN_FILE}"
+    ${NODE_ARGS}
+force_outgoing_ip: false
+separate_port: false
+features: []
+docker_images:
+  Node.js 26 LTS: ghcr.io/calagopus/oci-images:nodejs26
+  Node.js 24 LTS: ghcr.io/calagopus/oci-images:nodejs24
+  Node.js 22 LTS: ghcr.io/calagopus/oci-images:nodejs22
+file_denylist: []
+variables:
+- name: Git Repo Address
+  description: "GitHub Repo to clone\r\n\r\nI.E. https://github.com/parkervcp/repo_name"
+  order: 1
+  env_variable: GIT_ADDRESS
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Install Branch
+  description: The branch to install.
+  order: 2
+  env_variable: BRANCH
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: User Uploaded Files
+  description: "Skip all the install stuff if you are letting a user upload files.\r\n\r\n0 = false (default)\r\n1 = true"
+  order: 3
+  env_variable: USER_UPLOAD
+  default_value: '0'
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - boolean
+- name: Auto Update
+  description: Pull the latest files on startup when using a GitHub repo.
+  order: 4
+  env_variable: AUTO_UPDATE
+  default_value: '0'
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - boolean
+- name: Additional Node packages
+  description: "Install additional node packages.\r\n\r\nUse spaces to separate."
+  order: 5
+  env_variable: NODE_PACKAGES
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Git Username
+  description: Username to auth with git.
+  order: 6
+  env_variable: USERNAME
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Git Access Token
+  description: "Password to use with git.\r\n\r\nIt's best practice to use a Personal Access Token.\r\nhttps://github.com/settings/tokens\r\
+    \nhttps://gitlab.com/-/profile/personal_access_tokens"
+  order: 7
+  env_variable: ACCESS_TOKEN
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: true
+  rules:
+  - nullable
+  - string
+- name: Uninstall Node packages
+  description: "Uninstall node packages.\r\n\r\nUse spaces to separate."
+  order: 8
+  env_variable: UNNODE_PACKAGES
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Main file
+  description: 'The file that starts the app, relative to the server''s root: .js, .mjs, .cjs or .ts. TypeScript runs through
+    Node''s built-in type stripping (no ts-node), which removes types but doesn''t compile enums or namespaces.'
+  order: 9
+  env_variable: MAIN_FILE
+  default_value: index.js
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - string
+  - max:255
+- name: Additional Arguments.
+  description: Any extra arguments for nodejs or ts-node
+  order: 10
+  env_variable: NODE_ARGS
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+  - max:64
