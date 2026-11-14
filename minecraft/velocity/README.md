@@ -1,4 +1,4 @@
-# Velocity (mimalloc)
+# Velocity
 
 The Pterodactyl Velocity egg on Skullians' performance images: Azul Zulu Java with the mimalloc allocator. **Allocator
 flags** `-Dmimalloc=false` falls back to glibc malloc. Default image: Java 26 (`java_perf_26_zulu`); current

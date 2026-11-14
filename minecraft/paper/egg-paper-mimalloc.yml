@@ -1,7 +1,7 @@
 # Calagopus egg (native format). Uses the ghcr.io/skullians/native-leak-profiling performance (mimalloc, Azul Zulu) images.
 # Converted from the upstream Pterodactyl egg (paper), MIT licensed; see LICENSE.
 uuid: 6f3c1b5e-8a2d-4f7b-9c1e-2d4a5b6c7d01
-name: Paper (mimalloc)
+name: Paper
 description: 'Paper on the native-leak-profiling performance images: Azul Zulu Java with Microsoft''s mimalloc allocator.
   Based on the Pterodactyl Paper egg.'
 author: powercasgamer

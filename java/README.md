@@ -1,4 +1,4 @@
-# Generic Java (mimalloc)
+# Generic Java
 
 The Pterodactyl generic Java egg on Skullians' performance images (Azul Zulu): runs any jar (the **Jar File** variable) with
 the mimalloc allocator. **Allocator flags** `-Dmimalloc=false` falls back to glibc malloc. Default image: Java 26 (`java_perf_26_zulu`);
