@@ -1,0 +1,170 @@
+# Calagopus egg (native format). Uses ghcr.io/skullians/native-leak-profiling images.
+# Converted from the upstream Pterodactyl egg (paper), MIT licensed; see LICENSE.
+uuid: 6f3c1b5e-8a2d-4f7b-9c1e-2d4a5b6c7d01
+name: Paper (native leak profiling)
+description: 'Paper on the native-leak-profiling Java images: Jemalloc, with optional Jemalloc/Jeprof dumps and thread-dump
+  analysis for tracking native memory leaks. Based on the Pterodactyl Paper egg.'
+author: powercasgamer
+config:
+  files:
+    server.properties:
+      create_new: true
+      parser: properties
+      replace:
+      - match: server-ip
+        insert_new: true
+        update_existing: true
+        if_value: null
+        replace_with: 0.0.0.0
+      - match: server-port
+        insert_new: true
+        update_existing: true
+        if_value: null
+        replace_with: '{{server.build.default.port}}'
+      - match: query.port
+        insert_new: true
+        update_existing: true
+        if_value: null
+        replace_with: '{{server.build.default.port}}'
+  startup:
+    done:
+    - ')! For help, type '
+    strip_ansi: false
+  stop:
+    type: command
+    value: stop
+scripts:
+  installation:
+    container: ghcr.io/ptero-eggs/installers:alpine
+    entrypoint: ash
+    content: |
+      #!/bin/ash
+      # Paper Installation Script
+      #
+      # Server Files: /mnt/server
+      PROJECT=paper
+      USER_AGENT="Pterodactyl (https://Pterodactyl.io)"
+
+      if [ -n "${DL_PATH}" ]; then
+          echo -e "Using supplied download url: ${DL_PATH}"
+          DOWNLOAD_URL=`eval echo $(echo ${DL_PATH} | sed -e 's/{{/${/g' -e 's/}}/}/g')`
+      else
+          VER_EXISTS=`curl --user-agent "${USER_AGENT}"  -s https://fill.papermc.io/v3/projects/${PROJECT} | jq -r --arg VERSION $MINECRAFT_VERSION '.versions | any(.[]; index($VERSION))' | grep -m1 true`
+          LATEST_VERSION=`curl --user-agent "${USER_AGENT}"  -s https://fill.papermc.io/v3/projects/${PROJECT} | jq -r '.versions | to_entries | .[0].value[0]'`
+
+          if [ "${VER_EXISTS}" == "true" ]; then
+              echo -e "Version is valid. Using version ${MINECRAFT_VERSION}"
+          else
+              echo -e "Specified version not found. Defaulting to the latest ${PROJECT} version"
+              MINECRAFT_VERSION=${LATEST_VERSION}
+          fi
+
+          BUILD_EXISTS=`curl --user-agent "${USER_AGENT}"  -s https://fill.papermc.io/v3/projects/${PROJECT}/versions/${MINECRAFT_VERSION} | jq -r --arg BUILD ${BUILD_NUMBER} '.builds[] | tostring | contains($BUILD)' | grep -m1 true`
+          LATEST_BUILD=`curl --user-agent "${USER_AGENT}"  -s https://fill.papermc.io/v3/projects/${PROJECT}/versions/${MINECRAFT_VERSION} | jq -r '.builds' | jq -r '.[0]'`
+
+          if [ "${BUILD_EXISTS}" == "true" ]; then
+              echo -e "Build is valid for version ${MINECRAFT_VERSION}. Using build ${BUILD_NUMBER}"
+          else
+              echo -e "Using the latest ${PROJECT} build for version ${MINECRAFT_VERSION}"
+              BUILD_NUMBER=${LATEST_BUILD}
+          fi
+
+          echo "Version being downloaded"
+          echo -e "Project: ${PROJECT}"
+          echo -e "MC Version: ${MINECRAFT_VERSION}"
+          echo -e "Build: ${BUILD_NUMBER}"
+          DOWNLOAD_URL=`curl --user-agent "${USER_AGENT}"  -s https://fill.papermc.io/v3/projects/${PROJECT}/versions/${MINECRAFT_VERSION}/builds/${BUILD_NUMBER} | jq -r '.downloads."server:default".url'`
+      fi
+
+      cd /mnt/server
+
+      echo -e "Running curl --user-agent \"${USER_AGENT}\"  -o ${SERVER_JARFILE} ${DOWNLOAD_URL}"
+
+      if [ -f ${SERVER_JARFILE} ]; then
+          mv ${SERVER_JARFILE} ${SERVER_JARFILE}.old
+      fi
+
+      curl --user-agent "${USER_AGENT}"  -o ${SERVER_JARFILE} ${DOWNLOAD_URL}
+
+      if [ ! -f server.properties ]; then
+          echo -e "Downloading MC server.properties"
+          curl --user-agent "${USER_AGENT}"  -o server.properties https://raw.githubusercontent.com/pterodactyl/game-eggs/main/minecraft/java/server.properties
+      fi
+startup_commands:
+  Default: java {{PROFILING_FLAGS}} -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}}
+force_outgoing_ip: false
+separate_port: false
+features:
+- eula
+- java_version
+- pid_limit
+docker_images:
+  Java 25 (Jemalloc): ghcr.io/skullians/native-leak-profiling:java_25
+  Java 21 (Jemalloc): ghcr.io/skullians/native-leak-profiling:java_21
+  Java 17 (Jemalloc): ghcr.io/skullians/native-leak-profiling:java_17
+  Java 11 (Jemalloc): ghcr.io/skullians/native-leak-profiling:java_11
+  Java 8 (Jemalloc): ghcr.io/skullians/native-leak-profiling:java_8
+file_denylist: []
+variables:
+- name: Minecraft Version
+  description: "The version of minecraft to download. \r\n\r\nLeave at latest to always get the latest version. Invalid versions\
+    \ will default to latest."
+  order: 1
+  env_variable: MINECRAFT_VERSION
+  default_value: latest
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+  - max:20
+- name: Server Jar File
+  description: The name of the server jarfile to run the server with.
+  order: 2
+  env_variable: SERVER_JARFILE
+  default_value: server.jar
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - regex:/^([\w\d._-]+)(\.jar)$/
+- name: Download Path
+  description: A URL to use to download a server.jar rather than the ones in the install script. This is not user viewable.
+  order: 3
+  env_variable: DL_PATH
+  default_value: ''
+  user_viewable: false
+  user_editable: false
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Build Number
+  description: "The build number for the paper release.\r\n\r\nLeave at latest to always get the latest version. Invalid versions\
+    \ will default to latest."
+  order: 4
+  env_variable: BUILD_NUMBER
+  default_value: latest
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - string
+  - max:20
+- name: Native leak profiling flags
+  description: 'JVM flags read by the native-leak-profiling image. Empty: Jemalloc on, profiling off. -Ddump=true writes Jemalloc/Jeprof
+    GIFs to dumps/output. -Danalyse=true -Dinterval=60 -Dkeyword=<word> takes thread dumps and keeps matches in dumps/traces.
+    -Djemalloc=false turns Jemalloc off.'
+  order: 5
+  env_variable: PROFILING_FLAGS
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+  - max:512
