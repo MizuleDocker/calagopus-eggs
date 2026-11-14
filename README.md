@@ -21,6 +21,37 @@ format. The changes:
 The image repository marks the mimalloc images as **experimental**: mimalloc is faster than Jemalloc, but has
 none of its profiling. Watch memory use after switching a server to them.
 
+## Startup commands and memory
+
+Each egg has more than one startup command; pick one per server under **Startup**:
+
+| Egg | Commands |
+|---|---|
+| Paper | Aikar's flags (G1, under 12 GB), the default; Aikar's flags (G1, 12 GB and up); Generational ZGC (Java 21+) |
+| Velocity | Velocity's recommended G1 flags, the default; Generational ZGC (Java 21+) |
+| Generic Java | G1, the default; Generational ZGC (Java 21+) |
+
+What all of them share:
+
+- **Heap as a share of the memory limit**, through the **Heap size (% of memory)** variable (`HEAP_PERCENT`): 80%
+  for Paper and Generic Java, 70% for Velocity. It sets both the initial and the maximum heap
+  (`InitialRAMPercentage`/`MaxRAMPercentage`), so `-XX:+AlwaysPreTouch` commits the whole heap at start. The rest
+  of the limit stays free for off-heap memory: metaspace, threads, the JIT code cache and direct buffers. The
+  upstream eggs gave the heap 95-100% of the limit, which gets a JVM with real off-heap use killed by the
+  container's out-of-memory killer; a proxy, with Netty's direct buffers, more than most. Admins can change the
+  percentage per server; raise it only for a server that never gets near its limit.
+- **`-XX:+IgnoreUnrecognizedVMOptions`**, because one command runs on every Java version from 8 to 27: a flag one
+  JVM doesn't know is skipped instead of stopping the server. The flip side: a mistyped flag is skipped silently
+  too, so check `ps`/the console line after changing a command.
+- **`-XX:+ExitOnOutOfMemoryError`**: a JVM out of heap exits (and the panel restarts it) instead of limping on
+  half-broken.
+- `-XX:+DisableExplicitGC` only in Aikar's (Paper) set. Velocity and Generic Java leave `System.gc()` alone, since
+  the JDK uses it to free direct buffers.
+
+Tested on the `java_perf_<v>_zulu` images for Java 8, 17, 21 and 26 under a 1 GiB limit: every command starts, picks
+the intended collector, and sizes the heap to ~820 MiB. Java 26 prints a harmless deprecation warning for
+`-XX:+ParallelRefProcEnabled`.
+
 ## Tracking down a native memory leak
 
 The performance images can't profile. When a server's off-heap memory keeps growing, move that one server to

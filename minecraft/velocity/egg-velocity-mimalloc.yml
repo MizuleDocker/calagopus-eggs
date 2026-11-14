@@ -92,8 +92,12 @@ scripts:
 
       echo -e "install complete"
 startup_commands:
-  Default: java {{ALLOCATOR_FLAGS}} -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions
-    -XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch -XX:MaxInlineLevel=15 -jar {{SERVER_JARFILE}}
+  Default (G1, Velocity's recommended flags): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -XX:InitialRAMPercentage={{HEAP_PERCENT}}.0
+    -XX:MaxRAMPercentage={{HEAP_PERCENT}}.0 -XX:+AlwaysPreTouch -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseG1GC
+    -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:MaxInlineLevel=15 -jar {{SERVER_JARFILE}}
+  Generational ZGC (Java 21+): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -XX:InitialRAMPercentage={{HEAP_PERCENT}}.0
+    -XX:MaxRAMPercentage={{HEAP_PERCENT}}.0 -XX:+AlwaysPreTouch -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseZGC
+    -XX:+ZGenerational -XX:+PerfDisableSharedMem -XX:MaxInlineLevel=15 -jar {{SERVER_JARFILE}}
 force_outgoing_ip: false
 separate_port: false
 features:
@@ -159,10 +163,24 @@ variables:
   - required
   - string
   - max:20
+- name: Heap size (% of memory)
+  description: 'Java heap as a percentage of the server''s memory limit, used for both the initial and the maximum heap. The
+    rest is left for off-heap memory: metaspace, threads, the JIT code cache and direct buffers. Raise it only if the server
+    never comes close to its memory limit.'
+  order: 5
+  env_variable: HEAP_PERCENT
+  default_value: '70'
+  user_viewable: true
+  user_editable: false
+  secret: false
+  rules:
+  - required
+  - integer
+  - between:40,90
 - name: Allocator flags
   description: 'Flags read by the image''s entrypoint. Empty: mimalloc is the allocator. -Dmimalloc=false falls back to glibc
     malloc.'
-  order: 5
+  order: 6
   env_variable: ALLOCATOR_FLAGS
   default_value: ''
   user_viewable: true
