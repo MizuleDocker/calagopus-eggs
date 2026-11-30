@@ -1,0 +1,214 @@
+# Calagopus egg (native format). Uses Calagopus' own Node.js images (ghcr.io/calagopus/oci-images).
+# Based on the Pterodactyl generic Node.js egg, MIT licensed; see LICENSE.
+uuid: 140fd215-739a-4b70-aa2e-c12fa860293a
+name: pnpm
+description: Runs a Node.js app with pnpm on Calagopus' Node.js images. Clones the app from git, then installs
+  packages with pnpm, optionally builds, and runs the start command with PORT set to the allocation port at every start.
+author: powercasgamer
+config:
+  files: {}
+  startup:
+    done:
+    - change this text
+    strip_ansi: false
+  stop:
+    type: signal
+    value: SIGINT
+scripts:
+  installation:
+    container: node:24-trixie-slim
+    entrypoint: bash
+    content: |
+      #!/bin/bash
+      # pnpm App Installation Script
+      #
+      # Clones the app only. pnpm is fetched, packages are installed and the app is built at startup.
+      # -e: stop on the first failed command, so a failed clone fails the install.
+      # -u: a mistyped variable name is an error, not an empty string.
+      #
+      # Server Files: /mnt/server
+      set -eu
+
+      apt-get update
+      apt-get install -y git ca-certificates
+
+      mkdir -p /mnt/server
+      cd /mnt/server
+
+      if [ "${USER_UPLOAD}" == "true" ] || [ "${USER_UPLOAD}" == "1" ]; then
+          echo -e "assuming user knows what they are doing have a good day."
+          exit 0
+      fi
+
+      ## add git ending if it's not on the address
+      if [[ ${GIT_ADDRESS} != *.git ]]; then
+          GIT_ADDRESS=${GIT_ADDRESS}.git
+      fi
+
+      if [ -z "${USERNAME}" ] && [ -z "${ACCESS_TOKEN}" ]; then
+          echo -e "using anon api call"
+      else
+          GIT_ADDRESS="https://${USERNAME}:${ACCESS_TOKEN}@$(echo -e ${GIT_ADDRESS} | cut -d/ -f3-)"
+      fi
+
+      ORIGIN=""
+
+      ## pull git repo
+      if [ "$(ls -A /mnt/server)" ]; then
+          echo -e "/mnt/server directory is not empty."
+          if [ -d .git ]; then
+              echo -e ".git directory exists"
+              if [ -f .git/config ]; then
+                  echo -e "loading info from git config"
+                  ORIGIN=$(git config --get remote.origin.url)
+              else
+                  echo -e "files found with no git config"
+                  echo -e "closing out without touching things to not break anything"
+                  exit 10
+              fi
+          fi
+
+          if [ "${ORIGIN}" == "${GIT_ADDRESS}" ]; then
+              echo "pulling latest from git"
+              git pull
+          fi
+      else
+          echo -e "/mnt/server is empty.\ncloning files into repo"
+          if [ -z "${BRANCH}" ]; then
+              echo -e "cloning default branch"
+              git clone ${GIT_ADDRESS} .
+          else
+              echo -e "cloning ${BRANCH}"
+              git clone --single-branch --branch ${BRANCH} ${GIT_ADDRESS} .
+          fi
+      fi
+
+      echo -e "install complete"
+      exit 0
+startup_commands:
+  Default: if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == "1" ]]; then git pull; fi; export PORT={{SERVER_PORT}} PATH="/home/container/.pnpm-cli/node_modules/.bin:$PATH"; [ -x .pnpm-cli/node_modules/.bin/pnpm ] || npm install --no-save --no-audit --no-fund --prefix .pnpm-cli pnpm@${PNPM_VERSION}; ${INSTALL_COMMAND} && if [[ -n ${BUILD_COMMAND} ]]; then ${BUILD_COMMAND}; fi && exec ${START_COMMAND}
+force_outgoing_ip: false
+separate_port: false
+features: []
+docker_images:
+  Node.js 26 LTS: ghcr.io/calagopus/oci-images:nodejs26
+  Node.js 24 LTS: ghcr.io/calagopus/oci-images:nodejs24
+  Node.js 22 LTS: ghcr.io/calagopus/oci-images:nodejs22
+file_denylist: []
+variables:
+- name: Git Repo Address
+  description: "Git repository to clone\r\n\r\nI.E. https://github.com/owner/repo_name"
+  order: 1
+  env_variable: GIT_ADDRESS
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Install Branch
+  description: The branch to install.
+  order: 2
+  env_variable: BRANCH
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: User Uploaded Files
+  description: "Skip the git clone if you upload the files yourself.\r\n\r\n0 = false (default)\r\n1 = true"
+  order: 3
+  env_variable: USER_UPLOAD
+  default_value: '0'
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - boolean
+- name: Auto Update
+  description: Run git pull on startup when the server has a git repository.
+  order: 4
+  env_variable: AUTO_UPDATE
+  default_value: '0'
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - boolean
+- name: Git Username
+  description: Username to auth with git.
+  order: 5
+  env_variable: USERNAME
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+- name: Git Access Token
+  description: "Password to use with git.\r\n\r\nUse a fine-grained, read-only token for this one repository. The token is\
+    \ stored in .git/config in the server's files."
+  order: 6
+  env_variable: ACCESS_TOKEN
+  default_value: ''
+  user_viewable: true
+  user_editable: true
+  secret: true
+  rules:
+  - nullable
+  - string
+- name: pnpm version
+  description: "Version of pnpm to install into .pnpm-cli on the first start, for example 10.4.1 or latest.\r\n\r\nChange\
+    \ it, then delete the .pnpm-cli folder to install the new version."
+  order: 7
+  env_variable: PNPM_VERSION
+  default_value: latest
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - string
+  - max:32
+- name: Install command
+  description: Runs at every start, before the build.
+  order: 8
+  env_variable: INSTALL_COMMAND
+  default_value: pnpm install
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - string
+  - max:255
+- name: Build command
+  description: Runs at every start, after the install. Leave empty to skip. If it fails, the server does not start.
+  order: 9
+  env_variable: BUILD_COMMAND
+  default_value: pnpm run build
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - nullable
+  - string
+  - max:255
+- name: Start command
+  description: Runs the app. It must listen on the PORT environment variable.
+  order: 10
+  env_variable: START_COMMAND
+  default_value: pnpm start
+  user_viewable: true
+  user_editable: true
+  secret: false
+  rules:
+  - required
+  - string
+  - max:255

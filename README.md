@@ -10,6 +10,8 @@ Microsoft's [mimalloc](https://github.com/microsoft/mimalloc) allocator instead 
 | Velocity | `minecraft/velocity/egg-velocity-mimalloc.yml` | [pterodactyl/game-eggs](https://github.com/pterodactyl/game-eggs) `minecraft/proxy/java/velocity` |
 | Generic Java | `java/egg-java-mimalloc.yml` | [pterodactyl/generic-eggs](https://github.com/pterodactyl/generic-eggs) `java` |
 | Node.js | `nodejs/egg-nodejs.yml` | [pterodactyl/generic-eggs](https://github.com/pterodactyl/generic-eggs) `nodejs` |
+| Next.js | `nodejs/egg-nextjs.yml` | [pterodactyl/generic-eggs](https://github.com/pterodactyl/generic-eggs) `nodejs`, see [nodejs/README-nextjs.md](nodejs/README-nextjs.md) |
+| pnpm | `nodejs/egg-pnpm.yml` | [pterodactyl/generic-eggs](https://github.com/pterodactyl/generic-eggs) `nodejs`, see [nodejs/README-pnpm.md](nodejs/README-pnpm.md) |
 
 The Node.js egg uses Calagopus' own Node.js images (LTS releases only) instead; see
 [nodejs/README.md](nodejs/README.md). Everything below is about the three Java eggs.
