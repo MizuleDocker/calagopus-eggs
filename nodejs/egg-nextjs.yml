@@ -48,17 +48,17 @@ scripts:
       SSH_CMD=""
       if [ -n "${SSH_PRIVATE_KEY}" ]; then
           ## SSH key auth: use an ssh address (git@host:owner/repo.git). Key is kept in /home/container/.ssh.
-          mkdir -p /mnt/server/.ssh
-          chmod 700 /mnt/server/.ssh
+          ## keep the key out of /mnt/server until the clone is done: a non-empty directory skips the clone
+          mkdir -p /tmp/deploy-ssh
+          chmod 700 /tmp/deploy-ssh
           ## a one-line input may carry literal \n instead of real newlines
           if [[ "${SSH_PRIVATE_KEY}" != *$'\n'* ]]; then
               SSH_PRIVATE_KEY="${SSH_PRIVATE_KEY//\\n/$'\n'}"
           fi
-          printf '%s\n' "${SSH_PRIVATE_KEY}" > /mnt/server/.ssh/id_deploy
-          chmod 600 /mnt/server/.ssh/id_deploy
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > /tmp/deploy-ssh/id_deploy
+          chmod 600 /tmp/deploy-ssh/id_deploy
           SSH_CMD="ssh -i /home/container/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/home/container/.ssh/known_hosts"
-          ## the install container sees the server files at /mnt/server, not /home/container
-          export GIT_SSH_COMMAND="${SSH_CMD//\/home\/container/\/mnt\/server}"
+          export GIT_SSH_COMMAND="ssh -i /tmp/deploy-ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/deploy-ssh/known_hosts"
           echo -e "using ssh key"
       elif [ -z "${USERNAME}" ] && [ -z "${ACCESS_TOKEN}" ]; then
           echo -e "using anon api call"
@@ -98,8 +98,16 @@ scripts:
           fi
       fi
 
-      if [ -n "${SSH_CMD}" ] && [ -d .git ]; then
-          git config core.sshCommand "${SSH_CMD}"
+      if [ -n "${SSH_CMD}" ]; then
+          ## clone is done: keep the key in the server files for the startup git pull
+          mkdir -p /mnt/server/.ssh
+          chmod 700 /mnt/server/.ssh
+          cp /tmp/deploy-ssh/id_deploy /mnt/server/.ssh/id_deploy
+          chmod 600 /mnt/server/.ssh/id_deploy
+          [ -f /tmp/deploy-ssh/known_hosts ] && cp /tmp/deploy-ssh/known_hosts /mnt/server/.ssh/known_hosts
+          if [ -d .git ]; then
+              git config core.sshCommand "${SSH_CMD}"
+          fi
       fi
 
       echo -e "install complete"
