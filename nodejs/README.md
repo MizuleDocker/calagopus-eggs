@@ -1,6 +1,6 @@
 # Node.js
 
-The Pterodactyl generic Node.js egg on Calagopus' own Node.js images (`ghcr.io/calagopus/oci-images:nodejs<v>`),
+The Pterodactyl generic Node.js egg on Calagopus' Node.js images rebuilt with ssh and rsync (`ghcr.io/mizuledocker/oci-images:nodejs<v>`),
 LTS releases only: **Node.js 26** (default, active LTS), 24 and 22. Runs `MAIN_FILE` with `node`; optionally
 clones the app from git first (`GIT_ADDRESS`, `BRANCH`, `USERNAME`, `ACCESS_TOKEN`) and installs or removes npm
 packages on every start.

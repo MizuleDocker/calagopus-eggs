@@ -1,4 +1,4 @@
-# Calagopus egg (native format). Uses Calagopus' own Node.js images (ghcr.io/calagopus/oci-images).
+# Calagopus egg (native format). Uses Node.js images built from Calagopus' oci-images with ssh and rsync added (ghcr.io/mizuledocker/oci-images).
 # Based on the Pterodactyl generic Node.js egg, MIT licensed; see LICENSE.
 uuid: 140fd215-739a-4b70-aa2e-c12fa860293a
 name: pnpm
@@ -143,9 +143,9 @@ force_outgoing_ip: false
 separate_port: false
 features: []
 docker_images:
-  Node.js 26 LTS: ghcr.io/calagopus/oci-images:nodejs26
-  Node.js 24 LTS: ghcr.io/calagopus/oci-images:nodejs24
-  Node.js 22 LTS: ghcr.io/calagopus/oci-images:nodejs22
+  Node.js 26 LTS: ghcr.io/mizuledocker/oci-images:nodejs26
+  Node.js 24 LTS: ghcr.io/mizuledocker/oci-images:nodejs24
+  Node.js 22 LTS: ghcr.io/mizuledocker/oci-images:nodejs22
 file_denylist: []
 variables:
 - name: Git Repo Address
