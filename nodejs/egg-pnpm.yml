@@ -30,7 +30,7 @@ scripts:
       set -eu
 
       apt-get update
-      apt-get install -y git ca-certificates
+      apt-get install -y git ca-certificates openssh-client
 
       mkdir -p /mnt/server
       cd /mnt/server
@@ -45,7 +45,22 @@ scripts:
           GIT_ADDRESS=${GIT_ADDRESS}.git
       fi
 
-      if [ -z "${USERNAME}" ] && [ -z "${ACCESS_TOKEN}" ]; then
+      SSH_CMD=""
+      if [ -n "${SSH_PRIVATE_KEY}" ]; then
+          ## SSH key auth: use an ssh address (git@host:owner/repo.git). Key is kept in /home/container/.ssh.
+          mkdir -p /mnt/server/.ssh
+          chmod 700 /mnt/server/.ssh
+          ## a one-line input may carry literal \n instead of real newlines
+          if [[ "${SSH_PRIVATE_KEY}" != *$'\n'* ]]; then
+              SSH_PRIVATE_KEY="${SSH_PRIVATE_KEY//\\n/$'\n'}"
+          fi
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > /mnt/server/.ssh/id_deploy
+          chmod 600 /mnt/server/.ssh/id_deploy
+          SSH_CMD="ssh -i /home/container/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/home/container/.ssh/known_hosts"
+          ## the install container sees the server files at /mnt/server, not /home/container
+          export GIT_SSH_COMMAND="${SSH_CMD//\/home\/container/\/mnt\/server}"
+          echo -e "using ssh key"
+      elif [ -z "${USERNAME}" ] && [ -z "${ACCESS_TOKEN}" ]; then
           echo -e "using anon api call"
       else
           GIT_ADDRESS="https://${USERNAME}:${ACCESS_TOKEN}@$(echo -e ${GIT_ADDRESS} | cut -d/ -f3-)"
@@ -81,6 +96,10 @@ scripts:
               echo -e "cloning ${BRANCH}"
               git clone --single-branch --branch ${BRANCH} ${GIT_ADDRESS} .
           fi
+      fi
+
+      if [ -n "${SSH_CMD}" ] && [ -d .git ]; then
+          git config core.sshCommand "${SSH_CMD}"
       fi
 
       echo -e "install complete"
@@ -212,3 +231,14 @@ variables:
   - required
   - string
   - max:255
+- name: Git SSH Private Key
+  description: "Private key (deploy key) to clone over SSH. Use an SSH address as the repo, for example git@github.com:owner/repo.git.\r\n\r\nPaste the whole key. Use a read-only deploy key for this one repository. The key is stored in .ssh/id_deploy in the server's files."
+  order: 11
+  env_variable: SSH_PRIVATE_KEY
+  default_value: ''
+  user_viewable: false
+  user_editable: true
+  secret: true
+  rules:
+  - nullable
+  - string

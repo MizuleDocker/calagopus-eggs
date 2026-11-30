@@ -24,3 +24,10 @@ Steps are joined with `&&`: a failed install or build stops the server.
 
 Not tested: nothing was run on a real Calagopus panel. The egg is only checked for valid YAML. `{{SERVER_PORT}}`
 substitution is unconfirmed, see the Next.js README.
+
+## Git SSH key
+
+Set `GIT_ADDRESS` to an SSH address (`git@github.com:owner/repo.git`) and paste a read-only deploy key into
+`SSH_PRIVATE_KEY`. The installer writes it to `.ssh/id_deploy` in the server files and sets `core.sshCommand` in
+the repo, so the startup `git pull` uses it too. The key takes priority over `USERNAME`/`ACCESS_TOKEN`.
+Not tested against a live panel.

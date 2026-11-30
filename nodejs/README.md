@@ -19,3 +19,10 @@ The startup "done" text is upstream's placeholder (`change this text 1`/`2`): ch
 your app prints once it has started, or the panel never marks the server as running.
 
 Tested on `nodejs26` and `nodejs22`: an `index.js` and an `index.ts` both start.
+
+## Git SSH key
+
+Set `GIT_ADDRESS` to an SSH address (`git@github.com:owner/repo.git`) and paste a read-only deploy key into
+`SSH_PRIVATE_KEY`. The installer writes it to `.ssh/id_deploy` in the server files and sets `core.sshCommand` in
+the repo, so the startup `git pull` uses it too. The key takes priority over `USERNAME`/`ACCESS_TOKEN`.
+Not tested against a live panel.

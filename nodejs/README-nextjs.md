@@ -59,3 +59,10 @@ the allocation port. If the panel does not substitute it, try `{{server.build.de
 
 Nothing was run on a real Calagopus panel. The egg is only checked for valid YAML. The install script, the startup
 command, the `Ready in` marker and the `{{SERVER_PORT}}` substitution are all untested there.
+
+## Git SSH key
+
+Set `GIT_ADDRESS` to an SSH address (`git@github.com:owner/repo.git`) and paste a read-only deploy key into
+`SSH_PRIVATE_KEY`. The installer writes it to `.ssh/id_deploy` in the server files and sets `core.sshCommand` in
+the repo, so the startup `git pull` uses it too. The key takes priority over `USERNAME`/`ACCESS_TOKEN`.
+Not tested against a live panel.
