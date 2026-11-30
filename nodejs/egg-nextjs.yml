@@ -84,8 +84,15 @@ scripts:
           fi
 
           if [ ! -d .git ]; then
-              echo -e "ERROR: /mnt/server is not empty and has no .git, so nothing was cloned. Delete all files, then reinstall."
-              exit 11
+              echo -e "/mnt/server is not empty and has no .git, cloning into a temp dir and copying it over"
+              rm -rf /tmp/repo-clone
+              if [ -z "${BRANCH}" ]; then
+                  git clone ${GIT_ADDRESS} /tmp/repo-clone
+              else
+                  git clone --single-branch --branch ${BRANCH} ${GIT_ADDRESS} /tmp/repo-clone
+              fi
+              cp -a /tmp/repo-clone/. /mnt/server/
+              rm -rf /tmp/repo-clone
           fi
 
           if [ "${ORIGIN}" == "${GIT_ADDRESS}" ]; then
