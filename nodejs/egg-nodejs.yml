@@ -50,11 +50,24 @@ scripts:
           mkdir -p /tmp/deploy-ssh
           chmod 700 /tmp/deploy-ssh
           ## a one-line input may carry literal \n instead of real newlines
-          if [[ "${SSH_PRIVATE_KEY}" != *$'\n'* ]]; then
-              SSH_PRIVATE_KEY="${SSH_PRIVATE_KEY//\\n/$'\n'}"
+          KEY="${SSH_PRIVATE_KEY//$'\r'/}"
+          if [[ "${KEY}" != *$'\n'* ]]; then
+              KEY="${KEY//\\n/$'\n'}"
           fi
-          printf '%s\n' "${SSH_PRIVATE_KEY}" > /tmp/deploy-ssh/id_deploy
+          if [[ "${KEY}" != *$'\n'* ]]; then
+              ## still one line: the panel turned the line breaks into spaces, so rebuild the PEM layout
+              HDR=$(echo "${KEY}" | grep -o -- '-----BEGIN [A-Z ]*-----' | head -n1)
+              FTR=$(echo "${KEY}" | grep -o -- '-----END [A-Z ]*-----' | head -n1)
+              BODY="${KEY#*"${HDR}"}"
+              BODY="${BODY%"${FTR}"*}"
+              BODY=$(echo "${BODY}" | tr -d ' ')
+              KEY="${HDR}"$'\n'"$(echo "${BODY}" | fold -w 70)"$'\n'"${FTR}"
+          fi
+          printf '%s\n' "${KEY}" > /tmp/deploy-ssh/id_deploy
           chmod 600 /tmp/deploy-ssh/id_deploy
+          if ! ssh-keygen -y -f /tmp/deploy-ssh/id_deploy > /dev/null; then
+              echo -e "ERROR: SSH_PRIVATE_KEY is not a readable private key. Paste the whole key, including the BEGIN and END lines. A passphrase-protected key does not work."
+          fi
           SSH_CMD="ssh -i /home/container/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/home/container/.ssh/known_hosts"
           export GIT_SSH_COMMAND="ssh -i /tmp/deploy-ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/deploy-ssh/known_hosts"
           echo -e "using ssh key"
