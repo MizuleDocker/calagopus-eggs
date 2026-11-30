@@ -79,6 +79,11 @@ scripts:
               fi
           fi
 
+          if [ ! -d .git ]; then
+              echo -e "ERROR: /mnt/server is not empty and has no .git, so nothing was cloned. Delete all files, then reinstall."
+              exit 11
+          fi
+
           if [ "${ORIGIN}" == "${GIT_ADDRESS}" ]; then
               echo "pulling latest from github"
               git pull
