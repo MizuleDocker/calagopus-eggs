@@ -1,13 +1,12 @@
 # pnpm
 
-A Calagopus egg (`nodejs/egg-pnpm.yml`) for Node.js apps managed with pnpm, on Calagopus' Node.js images: 24
-(default), 26 and 22. Same shape as the [Next.js egg](README-nextjs.md), but framework-neutral.
+A Calagopus egg (`nodejs/egg-pnpm.yml`) for Node.js apps managed with pnpm, on the `pnpm-node<v>` images (Calagopus' Alpine base with Node.js and pnpm): 26, 24 and 22. Same shape as the [Next.js egg](README-nextjs.md), but framework-neutral.
 
 The install script only clones the repository. Every start then runs, in order:
 
 1. `git pull`, only if `.git` exists and `AUTO_UPDATE` is `1`.
-2. Installs pnpm `PNPM_VERSION` (default `latest`) into `.pnpm-cli` if it is not there yet. Not Corepack: Node 25+
-   no longer ships it.
+2. Only if `PNPM_VERSION` is set (default empty: use the pnpm in the image): installs that version into `.pnpm-cli` if
+   it is not there yet. Not Corepack: Node 25+ no longer ships it.
 3. `INSTALL_COMMAND` (default `pnpm install`).
 4. `BUILD_COMMAND` (default `pnpm run build`). Empty skips it.
 5. `START_COMMAND` (default `pnpm start`), with `PORT` set to the allocation port.
@@ -15,7 +14,7 @@ The install script only clones the repository. Every start then runs, in order:
 Steps are joined with `&&`: a failed install or build stops the server.
 
 - The app must listen on `PORT` (and on `0.0.0.0`). Pass the port explicitly in `START_COMMAND` if it ignores `PORT`.
-- To change the pnpm version, edit `PNPM_VERSION` and delete the `.pnpm-cli` folder.
+- To pin a different pnpm version, set `PNPM_VERSION` and delete the `.pnpm-cli` folder. Empty goes back to the image's pnpm.
 - pnpm 10+ blocks dependency build scripts until approved (`ERR_PNPM_IGNORED_BUILDS`); approve them in
   `pnpm-workspace.yaml`.
 - The startup "done" text is a placeholder (`change this text`). Change it in the panel to a line your app prints

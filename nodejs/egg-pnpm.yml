@@ -1,4 +1,4 @@
-# Calagopus egg (native format). Uses Node.js images built from Calagopus' oci-images with ssh and rsync added (ghcr.io/mizuledocker/oci-images).
+# Calagopus egg (native format). Uses the pnpm images on Calagopus' oci-images with ssh and rsync added (ghcr.io/mizuledocker/oci-images).
 # Based on the Pterodactyl generic Node.js egg, MIT licensed; see LICENSE.
 uuid: 140fd215-739a-4b70-aa2e-c12fa860293a
 name: pnpm
@@ -138,14 +138,14 @@ scripts:
       echo -e "install complete"
       exit 0
 startup_commands:
-  Default: if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == "1" ]]; then git pull; fi; export PORT={{SERVER_PORT}} PATH="/home/container/.pnpm-cli/node_modules/.bin:$PATH"; [ -x .pnpm-cli/node_modules/.bin/pnpm ] || npm install --no-save --no-audit --no-fund --prefix .pnpm-cli pnpm@${PNPM_VERSION}; ${INSTALL_COMMAND} && if [[ -n ${BUILD_COMMAND} ]]; then ${BUILD_COMMAND}; fi && exec ${START_COMMAND}
+  Default: if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == "1" ]]; then git pull; fi; export PORT={{SERVER_PORT}} PATH="/home/container/.pnpm-cli/node_modules/.bin:$PATH"; [ -z "${PNPM_VERSION}" ] || [ -x .pnpm-cli/node_modules/.bin/pnpm ] || npm install --no-save --no-audit --no-fund --prefix .pnpm-cli pnpm@${PNPM_VERSION}; ${INSTALL_COMMAND} && if [[ -n ${BUILD_COMMAND} ]]; then ${BUILD_COMMAND}; fi && exec ${START_COMMAND}
 force_outgoing_ip: false
 separate_port: false
 features: []
 docker_images:
-  Node.js 26 LTS: ghcr.io/mizuledocker/oci-images:nodejs26
-  Node.js 24 LTS: ghcr.io/mizuledocker/oci-images:nodejs24
-  Node.js 22 LTS: ghcr.io/mizuledocker/oci-images:nodejs22
+  Node.js 26 LTS: ghcr.io/mizuledocker/oci-images:pnpm-node26
+  Node.js 24 LTS: ghcr.io/mizuledocker/oci-images:pnpm-node24
+  Node.js 22 LTS: ghcr.io/mizuledocker/oci-images:pnpm-node22
 file_denylist: []
 variables:
 - name: Git Repo Address
@@ -216,16 +216,17 @@ variables:
   - nullable
   - string
 - name: pnpm version
-  description: "Version of pnpm to install into .pnpm-cli on the first start, for example 10.4.1 or latest.\r\n\r\nChange\
-    \ it, then delete the .pnpm-cli folder to install the new version."
+  description: "Leave empty to use the pnpm that ships in the image. Set a version, for example 10.4.1 or latest, to install\
+    \ that one into .pnpm-cli on the first start instead.\r\n\r\nChange it, then delete the .pnpm-cli folder to install\
+    \ the new version."
   order: 7
   env_variable: PNPM_VERSION
-  default_value: latest
+  default_value: ''
   user_viewable: true
   user_editable: true
   secret: false
   rules:
-  - required
+  - nullable
   - string
   - max:32
 - name: Install command
