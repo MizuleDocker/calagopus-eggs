@@ -146,6 +146,9 @@ docker_images:
   Node.js 26 LTS: ghcr.io/mizuledocker/oci-images:pnpm-node26
   Node.js 24 LTS: ghcr.io/mizuledocker/oci-images:pnpm-node24
   Node.js 22 LTS: ghcr.io/mizuledocker/oci-images:pnpm-node22
+  Node.js 26 LTS (Debian): ghcr.io/mizuledocker/oci-images:pnpm-node26-debian
+  Node.js 24 LTS (Debian): ghcr.io/mizuledocker/oci-images:pnpm-node24-debian
+  Node.js 22 LTS (Debian): ghcr.io/mizuledocker/oci-images:pnpm-node22-debian
 file_denylist: []
 variables:
 - name: Git Repo Address

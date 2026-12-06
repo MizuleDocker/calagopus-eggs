@@ -1,6 +1,6 @@
 # pnpm
 
-A Calagopus egg (`nodejs/egg-pnpm.yml`) for Node.js apps managed with pnpm, on the `pnpm-node<v>` images (Calagopus' Alpine base with Node.js and pnpm): 26, 24 and 22. Same shape as the [Next.js egg](README-nextjs.md), but framework-neutral.
+A Calagopus egg (`nodejs/egg-pnpm.yml`) for Node.js apps managed with pnpm, on the `pnpm-node<v>` images (Calagopus' Alpine base with Node.js and pnpm): 26, 24 and 22. Each also comes as a `-debian` variant (`pnpm-node<v>-debian`, glibc, on Calagopus' Debian base) for packages that need glibc. Same shape as the [Next.js egg](README-nextjs.md), but framework-neutral.
 
 The install script only clones the repository. Every start then runs, in order:
 
