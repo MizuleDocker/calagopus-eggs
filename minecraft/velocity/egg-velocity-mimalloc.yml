@@ -92,6 +92,15 @@ scripts:
 
       echo -e "install complete"
 startup_commands:
+  Custom ZGC flags (Java 26+): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -Xms128M -Xmx$((({{SERVER_MEMORY}}-2048)/2))M -XX:+UseZGC -XX:+ZUncommit -XX:+ZProactive
+    -XX:ZCollectionInterval=30 -XX:ZUncommitDelay=180
+    -XX:ZYoungCompactionLimit=60 -XX:+AlwaysPreTouch -XX:+DisableExplicitGC -XX:+PerfDisableSharedMem -XX:-DontCompileHugeMethods
+    -XX:+UseFMA -XX:+UseTransparentHugePages -XX:NativeMemoryTracking=summary
+    --add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED -jar {{SERVER_JARFILE}}
+  Custom ZGC flags (below Java 21): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -Xms128M -Xmx$((({{SERVER_MEMORY}}-2048)/2))M -XX:+UseZGC -XX:+ZUncommit -XX:+ZProactive
+    -XX:ZCollectionInterval=30 -XX:ZUncommitDelay=180
+    -XX:+AlwaysPreTouch -XX:+DisableExplicitGC -XX:+PerfDisableSharedMem -XX:-DontCompileHugeMethods
+    -XX:+UseFMA -XX:+UseTransparentHugePages -XX:NativeMemoryTracking=summary -jar {{SERVER_JARFILE}}
   Default (G1, Velocity's recommended flags): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -XX:InitialRAMPercentage={{HEAP_PERCENT}}.0
     -XX:MaxRAMPercentage={{HEAP_PERCENT}}.0 -XX:+AlwaysPreTouch -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseG1GC
     -XX:G1HeapRegionSize=4M -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled -XX:MaxInlineLevel=15 -jar {{SERVER_JARFILE}}
