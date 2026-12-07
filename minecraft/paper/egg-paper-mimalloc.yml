@@ -91,6 +91,21 @@ scripts:
           curl --user-agent "${USER_AGENT}"  -o server.properties https://raw.githubusercontent.com/pterodactyl/game-eggs/main/minecraft/java/server.properties
       fi
 startup_commands:
+  Custom G1 flags (Java 26+): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -Xms512M -Xmx$(({{SERVER_MEMORY}}-1024))M -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC
+    -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1HeapWastePercent=5
+    -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90
+    -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:G1NewSizePercent=30
+    -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:+PerfDisableSharedMem -XX:+UseStringDeduplication
+    -XX:-DontCompileHugeMethods -XX:+UseFMA -XX:+UseTransparentHugePages
+    -XX:+UseCompactObjectHeaders -Dterminal.jline=false -Dterminal.ansi=true --add-modules=jdk.incubator.vector
+    --enable-native-access=ALL-UNNAMED -jar {{SERVER_JARFILE}} -nogui
+  Custom G1 flags (below Java 21): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -Xms512M -Xmx$(({{SERVER_MEMORY}}-1024))M -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC
+    -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+DisableExplicitGC -XX:+AlwaysPreTouch -XX:G1HeapWastePercent=5
+    -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90
+    -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:MaxTenuringThreshold=1 -XX:G1NewSizePercent=30
+    -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:+PerfDisableSharedMem -XX:+UseStringDeduplication
+    -XX:-DontCompileHugeMethods -XX:+UseFMA -XX:+UseTransparentHugePages
+    -Dterminal.jline=false -Dterminal.ansi=true -jar {{SERVER_JARFILE}} -nogui
   Aikar's flags (G1, under 12 GB): java {{ALLOCATOR_FLAGS}} -XX:+IgnoreUnrecognizedVMOptions -XX:InitialRAMPercentage={{HEAP_PERCENT}}.0
     -XX:MaxRAMPercentage={{HEAP_PERCENT}}.0 -XX:+AlwaysPreTouch -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8 -XX:+UseG1GC
     -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30
